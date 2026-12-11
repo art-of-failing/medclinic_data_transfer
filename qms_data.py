@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 import pandas as pd
 
 from logger import get_logger
-from psgsql_connect import bulk_insert, connect
 from utils import format_phone, to_rows
 
 load_dotenv()
@@ -23,16 +22,16 @@ COLUMNS = ['Дата начала звонка', 'Тип', 'Телефон', 'Р
 logger = get_logger('qms')
 
 
-def read_processed():
-    if not os.path.exists(PROCESSED_FILE):
+def read_processed(processed_file=PROCESSED_FILE):
+    if not os.path.exists(processed_file):
         return set()
-    with open(PROCESSED_FILE, 'r', encoding='UTF-8') as f:
+    with open(processed_file, 'r', encoding='UTF-8') as f:
         # basename — чтобы старые записи с полными путями тоже распознавались
         return {os.path.basename(line.strip()) for line in f if line.strip()}
 
 
-def mark_processed(files):
-    with open(PROCESSED_FILE, 'a', encoding='UTF-8') as f:
+def mark_processed(files, processed_file=PROCESSED_FILE):
+    with open(processed_file, 'a', encoding='UTF-8') as f:
         for file in files:
             f.write(os.path.basename(file) + '\n')
 
@@ -103,6 +102,8 @@ def main():
     df['_day'] = df['Дата начала звонка'].dt.date
     df = df[df['_order'] == df.groupby('_day')['_order'].transform('max')]
     days = sorted(df['_day'].unique())
+
+    from psgsql_connect import bulk_insert, connect
 
     conn = connect()
     try:
